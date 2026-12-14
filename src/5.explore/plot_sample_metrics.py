@@ -108,6 +108,7 @@ data[
    ]
 ].to_csv("../../results/explore_thymectomy_overview.csv", index = False)
 
+
 def plot_overview(subset_data, plotName = "all", order_ind = order_ind):
     for c in ["TRA", "TRB"]:
         # for subset in subsets:
@@ -242,3 +243,54 @@ def plot_overview(subset_data, plotName = "all", order_ind = order_ind):
         )
         mpl.pyplot.close()
 plot_overview(data, plotName="thymectomy")
+
+
+# Export to excel
+# SFigure 6,7,9,10 data: save to excel
+base_cols = ["individual", "chain", "subset", "group"]  
+cols_to_add_histogram = {
+    "A": ["Cell Number", "Cell Number Estimated"],
+    "B": ["Read count"],
+    "C": ["UMI count"],
+    "D": ["clonotype"],
+    "E": ["Read/Cell(UMI)"],
+    "F": ["UMI/Cell(UMI)"],
+    "G": ["Clonotype/Cell(UMI)"]
+}
+cols_to_add_scatter = {
+    "A": ["Read count", "Cell Number"],
+    "B": ["UMI count", "Cell Number"],
+    "C": ["Cell Number", "Read/Cell(UMI)"],
+    "D": ["Cell Number", "UMI/Cell(UMI)"],
+    "E": ["Read/Cell(UMI)", "UMI/Cell(UMI)"],
+}
+
+## merge with base cols
+cols_to_add_histogram = {k: base_cols + v for k, v in cols_to_add_histogram.items()}
+cols_to_add_scatter = {k: base_cols + v for k, v in cols_to_add_scatter.items()}
+## sort data
+data.sort_values(by=["chain", "subset", "individual"], inplace = True)
+data_export = data.copy()
+data_export.rename(
+    columns = {"clonetype": "clonotype",
+               "Group": "group",
+               "Clonetype/Cell(UMI)": "Clonotype/Cell(UMI)"},
+               inplace=True
+              )
+## fix group names
+data_export.group.replace({"Aged": "Older", "Thymectomized": "Young Tx"}, inplace = True)
+
+## Sup figure data to be exported
+sup_figs = {"SupplFig6": ("TRA", cols_to_add_histogram), "SupplFig7": ("TRB", cols_to_add_histogram), "SupplFig9": ("TRA", cols_to_add_scatter), "SupplFig10": ("TRB", cols_to_add_scatter)}
+with pd.ExcelWriter('../../results/supp_fig_data/SFig6_7_9_10.xlsx') as SFigs:
+    for supFig in sup_figs.keys():
+        chain = sup_figs[supFig][0]
+        cols_dict = sup_figs[supFig][1]
+        for subPanel in cols_dict.keys():
+            data_export.loc[data_export.chain.isin([chain]), cols_dict[subPanel]].to_excel(SFigs, sheet_name=f"{supFig}{subPanel}", index=False) 
+    del data_export
+
+
+
+
+

@@ -212,17 +212,29 @@ data_f['umi_count_percent_10th'] = [np.cumsum(lst)[9] for lst in data_f['umi_cou
 # export for clone dist figure in R
 data_f[["individual", "chain", "subset", "umi_count_percent", "umi_counts"]].to_csv('../../results/thymectomy_clone_dist_data_collapsed_naive_cleanup.csv', index=False)
 
+# Figure 4 data: save to excel
+supp_data_AB_cols = ["individual", "chain", "subset", "group", "Richness/Cell(or UMI)"]
+supp_data_CD_cols = ["individual", "chain", "subset", "group", "% pool size of top 10 clones"]
+data_f.sort_values(by=["chain", "subset", "individual"], inplace = True)
+with pd.ExcelWriter('../../results/supp_fig_data/Fig4.xlsx') as Fig4:
+    data_export = data_f.copy()
+    data_export.rename(columns = {"Group": "group", "Clonetype/Cell(UMI)": "Richness/Cell(or UMI)" , "umi_count_percent_10th": "% pool size of top 10 clones"}, inplace=True)
+    data_export.group.replace({"Aged": "Older", "Thymectomized": "Young Tx"})
+    data_export.loc[data_export.subset.isin(["CD4NCD31", "CD4NCD31-", "CD8N"]), supp_data_AB_cols].to_excel(Fig4, sheet_name='Fig4A', index=False)
+    data_export.loc[data_export.subset.isin(["CD4EM", "CD4CM", "CD8EM"]), supp_data_AB_cols].to_excel(Fig4, sheet_name='Fig4B', index=False)
+    data_export.loc[data_export.subset.isin(["CD4NCD31", "CD4NCD31-", "CD8N"]), supp_data_CD_cols].to_excel(Fig4, sheet_name='Fig4C', index=False)
+    data_export.loc[data_export.subset.isin(["CD4EM", "CD4CM", "CD8EM"]), supp_data_CD_cols].to_excel(Fig4, sheet_name='Fig4D', index=False)
+    del data_export
+
+
 # export data  with collapsed clones and cleaned up naives!!!
 pickles_dir_cleaned = "../../results/mergedGSIDs_mixcr_th1_collapsed_clones_naives_cleaned.pkl"
 data_f.to_pickle(pickles_dir_cleaned)
 
-# Remove samples with less than 500 umis!
+# Remove samples with less than 500 umis! (no sample is removed!)
 data_f_removed =data_f[data_f['UMI count'] <= 500]
 print(f"Removed samples with less than 500 UMIs: {data_f_removed.shape[0]}")
 data_f = data_f[data_f['UMI count'] >= 500].copy()
-
-
-
 
 # Remove Treg
 data_f = data_f[data_f.subset != "CD4Treg"].copy()
