@@ -6,12 +6,12 @@ import csv
 
 csv.field_size_limit(sys.maxsize)
 
-mixcr_results_dir = "../../../results/results/combinedGSIDs/*.1.clones.txt"
+mixcr_results_dir = "../../../results/combinedGSIDs/*.1.clones.txt"
 
 mixcr_results = glob.glob(mixcr_results_dir)
 print(f"File paths to start with: {mixcr_results[:5]}")
 cells = []; individuals =[]; chains = []; clonetype_count = []; UMIs = []; UMICountTotal = []; UMIs_str = []; readCount_list = []; readCountTotal = []; cell_count = []
-v = []; d = []; j = []; c = []; nSeqCDR3 = []
+v = []; d = []; j = []; c = []; nSeqCDR3 = []; aaSeqCDR3 = []
 done_samples = 0
 dfs_sample = []
 
@@ -39,7 +39,6 @@ for cell_dir in mixcr_results:
     cur_res = pd.read_csv(cell_dir, sep = "\t", header = 0, engine='python')
     if len(cur_res) == 0:
         print(cell_ind_chain, " is empty!")
-    
     # determine chain
     target_cols = ["allVHitsWithScore", "allDHitsWithScore", "allJHitsWithScore", "allCHitsWithScore"]
     mask_tra = cur_res[target_cols].map(lambda x: "TRA" in str(x)).any(axis=1)
@@ -64,6 +63,10 @@ for cell_dir in mixcr_results:
     ## nucleotide sequence CDR3
     nSeqCDR3.append(cur_res_tra["nSeqCDR3"].tolist())
     nSeqCDR3.append(cur_res_trb["nSeqCDR3"].tolist())
+    ## AA sequence CDR3
+    aaSeqCDR3.append(cur_res_tra["aaSeqCDR3"].tolist())
+    aaSeqCDR3.append(cur_res_trb["aaSeqCDR3"].tolist())
+
     # Subset&Individual
     cells.append(cell)
     cells.append(cell)
@@ -94,12 +97,13 @@ for cell_dir in mixcr_results:
 
 #combine the lists of data into a dataframe
 merged = pd.DataFrame({"individual": individuals, "subset": cells, "chain": chains, "nSeqCDR3": nSeqCDR3,
-                        "clonetype": clonetype_count,
-                        "UMI count": UMICountTotal, 
-                        "umi_counts": UMIs,
-                        "Cell Number": cell_count,
-                        "readCount_list": readCount_list, "Read count": readCountTotal,
-                        "v":v, "d":d, "j":j, "c":c})
+                       "aaSeqCDR3": aaSeqCDR3,
+                       "clonetype": clonetype_count,
+                       "UMI count": UMICountTotal, 
+                       "umi_counts": UMIs,
+                       "Cell Number": cell_count,
+                       "readCount_list": readCount_list, "Read count": readCountTotal,
+                       "v":v, "d":d, "j":j, "c":c})
 #check if any cell numbers left empty...
 print(merged[merged["Cell Number"].isna()])
 
@@ -111,4 +115,4 @@ merged = merged.astype({"individual": "category", "subset": "category", "chain":
 print(merged.info())
 #save file
 #merged.to_hdf('mixcr_th1_raw.h5', key='data', mode='w', format = "table")
-merged.to_pickle("../../../results/mergedGSIDs_mixcr_th1_collapsed_clones.pkl")
+merged.to_pickle("../../../results/mergedGSIDs_mixcr_th1_collapsed_clones_withAA.pkl")
